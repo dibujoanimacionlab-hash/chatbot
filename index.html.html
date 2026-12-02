@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente del aula · CENS 3-410</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --marino:#1C2A48; --marino2:#26375C; --dorado:#D4A017; --blanco:#FFFFFF; --gris:#C9CFDD;
+    --verde:#3CC48A;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--marino);color:var(--blanco);font-family:'Poppins','Montserrat',Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{max-width:860px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding:14px 14px 0}
+  header{display:flex;align-items:center;gap:14px;background:var(--marino2);border-radius:14px;padding:12px 16px;flex:none}
+  .avatar{width:46px;height:46px;border-radius:50%;background:var(--dorado);display:grid;place-items:center;flex:none}
+  .avatar svg{width:26px;height:26px;fill:var(--marino)}
+  header h1{margin:0;font-size:20px;font-weight:700;color:var(--dorado);line-height:1.2}
+  header p{margin:0;font-size:12.5px;color:var(--gris)}
+  header .status{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--verde);white-space:nowrap}
+  header .status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--verde);margin-right:6px;vertical-align:1px}
+  header .restart{margin-left:10px;background:none;border:1.5px solid var(--dorado);color:var(--dorado);font:inherit;font-size:12.5px;font-weight:600;border-radius:999px;padding:5px 12px;cursor:pointer}
+  header .restart:hover{background:var(--dorado);color:var(--marino)}
+
+  #chat{flex:1;overflow-y:auto;padding:18px 2px 10px;scroll-behavior:smooth}
+  .row{display:flex;gap:10px;margin:0 0 14px;align-items:flex-start;animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .row .avatar{width:34px;height:34px}
+  .row .avatar svg{width:19px;height:19px}
+  .bubble{background:var(--marino2);border-radius:4px 16px 16px 16px;padding:12px 16px;max-width:min(640px,85%);font-size:15.5px}
+  .bubble b.t{color:var(--dorado)}
+  .bubble ol{margin:6px 0 0;padding-left:22px}
+  .bubble ol li{margin:4px 0}
+  .bubble ol li::marker{color:var(--dorado);font-weight:700}
+  .bubble a{color:var(--dorado);font-weight:700}
+  .row.user{justify-content:flex-end}
+  .row.user .bubble{background:var(--dorado);color:var(--marino);font-weight:600;border-radius:16px 4px 16px 16px}
+  .row.user .uav{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--dorado);display:grid;place-items:center;flex:none;background:var(--marino2)}
+  .row.user .uav svg{width:16px;height:16px;fill:var(--dorado)}
+
+  .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:-4px 0 16px 44px}
+  .chips.wide{grid-template-columns:1fr}
+  @media (max-width:600px){.chips{grid-template-columns:1fr;margin-left:0}}
+  .chip{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:1.5px solid var(--dorado);color:var(--blanco);font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:9px 16px;cursor:pointer;transition:background .15s,color .15s}
+  .chip:hover,.chip:focus-visible{background:var(--dorado);color:var(--marino);outline:none}
+  .chip:hover .n,.chip:focus-visible .n{color:var(--marino)}
+  .chip .n{color:var(--dorado);font-weight:700;min-width:18px}
+  .chip .ico{font-size:17px;width:22px;text-align:center}
+  .chip.solid{background:var(--dorado);color:var(--marino)}
+  .chip.solid:hover{background:#e6b42a}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 16px 44px}
+  @media (max-width:600px){.actions{margin-left:0}}
+  .actions .chip{padding:7px 14px;font-size:13.5px}
+
+  .typing{display:inline-flex;gap:4px;padding:4px 2px}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--gris);animation:b 1s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+
+  form{flex:none;display:flex;gap:8px;padding:10px 0 14px;background:var(--marino)}
+  form input{flex:1;min-width:0;background:var(--marino2);border:1.5px solid transparent;border-radius:999px;color:var(--blanco);font:inherit;font-size:15px;padding:11px 18px}
+  form input::placeholder{color:var(--gris)}
+  form input:focus{outline:none;border-color:var(--dorado)}
+  form button{background:var(--dorado);color:var(--marino);border:0;border-radius:999px;font:inherit;font-weight:700;font-size:15px;padding:0 20px;cursor:pointer}
+  @media (max-width:600px){
+    .app{padding:8px 8px 0}
+    header{padding:10px 12px;gap:10px}
+    header .avatar{width:38px;height:38px}
+    header h1{font-size:17px}
+    header p{font-size:11.5px}
+    header .status{display:none}
+    header .restart{margin-left:auto}
+    .bubble{max-width:88%;font-size:15px}
+  }
+  .hint{font-size:12px;color:var(--gris);text-align:center;margin:-8px 0 10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar" aria-hidden="true"><svg fill="currentColor" viewBox="0 0 640 512" xmlns="http://www.w3.org/2000/svg"><path d="M32,224H64V416H32A31.96166,31.96166,0,0,1,0,384V256A31.96166,31.96166,0,0,1,32,224Zm512-48V448a64.06328,64.06328,0,0,1-64,64H160a64.06328,64.06328,0,0,1-64-64V176a79.974,79.974,0,0,1,80-80H288V32a32,32,0,0,1,64,0V96H464A79.974,79.974,0,0,1,544,176ZM264,256a40,40,0,1,0-40,40A39.997,39.997,0,0,0,264,256Zm-8,128H192v32h64Zm96,0H288v32h64ZM456,256a40,40,0,1,0-40,40A39.997,39.997,0,0,0,456,256Zm-8,128H384v32h64ZM640,256V384a31.96166,31.96166,0,0,1-32,32H576V224h32A31.96166,31.96166,0,0,1,640,256Z"></path></svg></div>
+    <div>
+      <h1>Asistente del aula</h1>
+      <p>Uso de la plataforma · CENS 3-410</p>
+    </div>
+    <span class="status">En línea</span>
+    <button class="restart" id="restart" type="button">Reiniciar</button>
+  </header>
+
+  <main id="chat" aria-live="polite"></main>
+
+  <form id="ask" autocomplete="off">
+    <input id="q" type="text" placeholder="Escribí tu pregunta…" aria-label="Escribí tu pregunta">
+    <button type="submit">Enviar</button>
+  </form>
+  <p class="hint">Podés tocar los botones o escribir tu pregunta.</p>
+</div>
+
+<script>
+const DATA = [{"cat":"Ingreso y cuenta","icon":"FaSignInAlt","qs":[["¿Cómo ingreso a la plataforma?",["Abrí el enlace de la plataforma de la escuela en el navegador.","Escribí tu usuario y tu contraseña.","Tocá «Acceder»."]],["¿Cuál es mi usuario?",["Es el que te dio la escuela al inscribirte.","Si no lo tenés, escribí al correo de EaD con tu nombre completo y tu curso."]],["Me olvidé la contraseña",["En la página de ingreso tocá «¿Olvidó su nombre de usuario o contraseña?».","Escribí tu usuario o tu correo y tocá «Buscar».","Seguí el enlace que te llega al correo."]],["No me llega el correo de recuperación",["Revisá la carpeta de spam o correo no deseado.","Esperá unos minutos y volvé a intentar.","Si sigue sin llegar, escribí al correo de EaD."]],["¿Cómo cambio mi contraseña?",["Tocá tu foto o tus iniciales, arriba a la derecha.","Entrá en «Preferencias» y luego en «Cambiar contraseña».","Escribí la actual, la nueva dos veces y guardá."]],["Me dice «Acceso inválido»",["Revisá que el usuario y la contraseña estén bien escritos.","Fijate que no esté activada la tecla de mayúsculas.","Si sigue igual, recuperá la contraseña."]],["¿Por qué me pide cambiar la contraseña?",["Es normal la primera vez que ingresás.","Elegí una contraseña nueva que cumpla los requisitos que se muestran.","Anotala en un lugar seguro."]],["¿Qué requisitos tiene la contraseña?",["La plataforma te muestra los requisitos al crearla.","Suele pedir un mínimo de caracteres, mayúsculas, minúsculas, números y algún símbolo."]],["¿Cómo cierro sesión?",["Tocá tu foto o tus iniciales, arriba a la derecha.","Elegí «Cerrar sesión».","Hacelo siempre si usás una computadora compartida."]],["¿Puedo entrar desde cualquier dispositivo?",["Sí: computadora, tablet o celular con internet.","Podés usar el navegador o la app Moodle.","Tu usuario y tu contraseña son los mismos."]]]},{"cat":"Moverse por el aula","icon":"FaCompass","qs":[["¿Dónde encuentro mis materias?",["En la barra de arriba, tocá «Mis cursos».","Ahí aparecen todas las aulas en las que estás inscripto."]],["¿Qué es el «Área personal»?",["Es tu página de inicio dentro de la plataforma.","Muestra la «Línea de tiempo» con lo que vence pronto y los cursos que visitaste."]],["¿Cómo vuelvo a la página principal del aula?",["Tocá el nombre del curso en la parte de arriba de la página.","También podés tocar «Curso» en el menú del aula."]],["¿Qué es el índice del curso?",["Es el panel de la izquierda con todas las secciones y actividades.","Si no lo ves, tocá el botón con tres rayitas arriba a la izquierda."]],["¿Cómo abro o cierro el panel lateral?",["El índice del curso se abre con el botón de la izquierda.","Los bloques se abren con la flechita de la derecha.","Tocá la X para cerrarlos."]],["¿Cómo sé qué hay de nuevo en el aula?",["Mirá el foro de avisos y las notificaciones (la campanita).","Revisá la «Línea de tiempo» del Área personal."]],["¿Cómo está organizada el aula?",["Arriba están la bienvenida y los avisos.","Los bloques celestes tienen teoría y materiales.","Los bloques azul oscuro tienen actividades, consignas y fechas."]],["¿Qué significan los íconos del aula?",["Cada ícono indica un tipo de recurso: archivo, página, tarea, foro, cuestionario, etc.","Al tocarlo se abre ese recurso o actividad."]],["¿Por qué no veo una sección o actividad?",["Puede estar oculta o tener una restricción (fecha o actividad previa).","Leé el aviso que aparece debajo del nombre.","Si tenés dudas, consultá a tu profesor."]],["¿Cómo busco algo dentro de la plataforma?",["Usá la lupa de la barra de arriba, si está disponible.","Dentro del aula, revisá el índice del curso.","También podés usar Ctrl+F para buscar en la página."]]]},{"cat":"Perfil y preferencias","icon":"FaUserCog","qs":[["¿Cómo veo mi perfil?",["Tocá tu foto o tus iniciales, arriba a la derecha.","Elegí «Perfil»."]],["¿Cómo cambio mi foto de perfil?",["Entrá a «Perfil» y tocá «Editar perfil».","En «Imagen del usuario», subí una foto.","Tocá «Actualizar información personal»."]],["¿Qué foto conviene usar?",["Una foto tuya, clara y de frente.","Así tus profesores y compañeros te reconocen.","Evitá imágenes con datos personales."]],["¿Cómo cambio mi correo electrónico?",["Entrá a «Perfil» y tocá «Editar perfil».","Cambiá la «Dirección de correo» y guardá.","Confirmá el cambio desde el correo que te llega."]],["¿Por qué es importante tener bien el correo?",["Ahí te llegan los avisos de foros y mensajes.","Además, lo necesitás para recuperar tu contraseña."]],["¿Puedo cambiar mi nombre?",["Normalmente no: lo carga la escuela.","Si está mal escrito, avisá al correo de EaD."]],["¿Cómo cambio el idioma de la plataforma?",["Tocá tu foto o tus iniciales, arriba a la derecha.","Elegí «Idioma» y seleccioná «Español»."]],["¿Cómo elijo qué notificaciones recibo?",["Entrá en «Preferencias» y luego en «Preferencias de notificación».","Activá o desactivá los avisos por web o por correo."]],["¿Qué son los «Archivos privados»?",["Es un espacio personal para guardar archivos dentro de la plataforma.","Lo encontrás en el menú de tu foto, arriba a la derecha."]],["¿Quién puede ver mi perfil?",["Tus profesores y compañeros del aula pueden ver tu nombre y tu foto.","No completes datos personales que no quieras mostrar."]]]},{"cat":"Materiales y recursos","icon":"FaBook","qs":[["¿Cómo abro un material de lectura?",["Tocá el nombre del recurso en el aula.","Se abre en la plataforma o se descarga, según el tipo de archivo."]],["¿Cómo descargo un archivo?",["Tocá el nombre del archivo.","Si se abre en pantalla, usá el botón de descarga del navegador."]],["No puedo abrir un PDF",["Instalá o actualizá un lector de PDF.","Probá con otro navegador.","En el celular, abrilo con la app de archivos o de Google Drive."]],["¿Cómo veo un video del aula?",["Tocá el video o el enlace para reproducirlo.","Usá auriculares si estás en un lugar con ruido.","Si tarda en cargar, revisá tu conexión."]],["¿Qué es un recurso «Página»?",["Es un texto armado dentro del aula, con imágenes o videos.","Se lee directamente en la plataforma, sin descargar nada."]],["¿Qué es un recurso «URL»?",["Es un enlace a otra página web.","Al tocarlo, se abre el sitio en otra pestaña o en la misma."]],["¿Cómo marco un material como visto?",["Si aparece el botón «Marcar como hecho», tocalo cuando termines.","En otros casos se marca solo al abrirlo."]],["¿Puedo imprimir los materiales?",["Sí: descargá el archivo y usá la opción imprimir.","En las páginas, usá Ctrl+P en el navegador."]],["El enlace no funciona",["Probá abrirlo en otro navegador.","Revisá tu conexión a internet.","Si sigue sin andar, avisale a tu profesor por mensaje."]],["¿Qué hago si un material no carga?",["Recargá la página con F5.","Cerrá y volvé a abrir el navegador.","Si persiste, avisá al profesor o al correo de EaD."]]]},{"cat":"Tareas y entregas","icon":"FaFileUpload","qs":[["¿Cómo entrego una tarea?",["Abrí la tarea y leé la consigna.","Tocá «Agregar entrega» y subí tu archivo o escribí tu respuesta.","Tocá «Guardar cambios»."]],["¿Cómo subo un archivo?",["En «Agregar entrega», arrastrá el archivo al recuadro.","O tocá el ícono de archivo y elegí «Subir un archivo».","Después tocá «Guardar cambios»."]],["¿Cómo sé si mi tarea se entregó?",["En la tarea, mirá el «Estado de la entrega».","Tiene que decir «Enviado para calificar»."]],["¿Qué significa «Borrador (no enviado)»?",["Tu trabajo está guardado, pero todavía no lo enviaste.","Tocá «Enviar tarea» y confirmá para entregarlo."]],["¿Puedo modificar una entrega?",["Si la tarea lo permite, tocá «Editar entrega».","Cambiá el archivo y guardá.","Si ya está calificada, consultá a tu profesor."]],["¿Qué formato de archivo uso?",["El que pida la consigna.","Si no dice nada, el PDF es el más seguro: se abre igual en todos lados."]],["Me dice que el archivo es muy grande",["Mirá el tamaño máximo permitido en el recuadro de subida.","Comprimí las fotos o guardá el documento como PDF.","También podés subir varios archivos más chicos."]],["¿Puedo entregar después de la fecha?",["Depende de cada tarea: algunas cierran en la fecha límite.","Si la tarea sigue abierta, la entrega figura «con retraso».","Si tuviste un problema, avisale a tu profesor."]],["¿Cómo entrego un trabajo hecho a mano?",["Sacá la foto con buena luz y que se lea bien.","Subila como archivo en «Agregar entrega».","Si son varias fotos, podés unirlas en un PDF."]],["¿Dónde veo la devolución del profesor?",["Abrí la tarea y bajá hasta «Comentarios de retroalimentación».","Ahí aparecen la nota, los comentarios y los archivos de corrección."]]]},{"cat":"Cuestionarios","icon":"FaClipboardCheck","qs":[["¿Cómo empiezo un cuestionario?",["Abrí el cuestionario y leé las indicaciones.","Tocá el botón para comenzar el intento.","Si tiene tiempo límite, confirmá para empezar."]],["¿Cuántas veces puedo hacerlo?",["Lo indica la página del cuestionario, antes de empezar.","Puede tener uno o varios intentos."]],["¿Qué pasa si se me corta internet?",["Tus respuestas se guardan al pasar de página.","Volvé a entrar y tocá «Continuar el último intento».","Si tenía tiempo límite, el reloj sigue corriendo."]],["¿Cómo lo termino y lo envío?",["Tocá «Terminar intento…».","Revisá el resumen y tocá «Enviar todo y terminar».","Confirmá en la ventana que aparece."]],["¿Qué pasa si se termina el tiempo?",["Depende de cómo esté configurado.","Generalmente se envía solo con lo que respondiste.","Por eso, respondé con tiempo y no lo dejes para el final."]],["¿Puedo volver a una pregunta anterior?",["Sí, si el cuestionario lo permite.","Usá el panel «Navegación por el cuestionario» o el botón «Página anterior»."]],["¿Cómo marco una pregunta para revisarla?",["Tocá la banderita «Marcar pregunta».","Así la encontrás rápido en el panel de navegación."]],["¿Dónde veo mi nota del cuestionario?",["Volvé a abrir el cuestionario.","Debajo aparece el resumen de tus intentos con la calificación."]],["¿Por qué no veo las respuestas correctas?",["El profesor decide cuándo se muestran.","Pueden aparecer después de que cierre el cuestionario."]],["No puedo entrar al cuestionario",["Revisá si ya abrió o si ya cerró.","Fijate si pide completar otra actividad antes.","Si sigue bloqueado, consultá a tu profesor."]]]},{"cat":"Foros","icon":"FaComments","qs":[["¿Qué es un foro?",["Es un espacio para escribir y responder mensajes con el grupo.","Sirve para consultas, debates y actividades."]],["¿Cómo publico en un foro?",["Abrí el foro y tocá «Añadir un nuevo tema de debate».","Escribí un asunto y tu mensaje.","Tocá «Enviar al foro»."]],["¿Cómo respondo un mensaje?",["Abrí el tema y tocá «Responder» debajo del mensaje.","Escribí tu respuesta y tocá «Enviar»."]],["¿Puedo editar o borrar lo que escribí?",["Sí, durante los primeros 30 minutos.","Usá «Editar» o «Borrar» debajo de tu mensaje.","Después, pedíselo al profesor."]],["¿Cómo adjunto un archivo en el foro?",["Al escribir el mensaje, tocá «Avanzado».","En «Archivo adjunto», arrastrá o subí tu archivo.","Tocá «Enviar al foro»."]],["¿Qué es el foro de avisos?",["Es donde los profesores publican novedades importantes.","Los alumnos lo leen, pero no pueden responder ahí."]],["¿Por qué me llegan correos de los foros?",["Porque estás suscripto al foro.","Así te enterás de cada mensaje nuevo sin entrar al aula."]],["¿Cómo dejo de recibir correos de un foro?",["Abrí el foro y desactivá la suscripción.","En los foros obligatorios, como el de avisos, no se puede."]],["¿Cómo escribo bien en un foro?",["Usá un asunto claro.","Saludá, escribí con respeto y revisá la ortografía.","Respondé a lo que se pregunta."]],["¿Dónde pregunto dudas sobre una materia?",["En el foro de consultas de esa materia.","Así la respuesta también ayuda a tus compañeros."]]]},{"cat":"Mensajes y avisos","icon":"FaBell","qs":[["¿Cómo envío un mensaje privado?",["Tocá el ícono de globito, arriba a la derecha.","Buscá a la persona por su nombre.","Escribí tu mensaje y tocá enviar."]],["¿Cómo le escribo a mi profesor?",["Entrá al aula y tocá «Participantes».","Elegí a tu profesor y tocá «Mensaje».","O buscalo desde el globito de mensajes."]],["¿Dónde veo los mensajes que recibí?",["En el ícono de globito, arriba a la derecha.","Un número indica los mensajes sin leer."]],["¿Qué es la campanita?",["Son las notificaciones de la plataforma.","Te avisa de calificaciones, entregas, mensajes en foros y más."]],["¿Cómo marco las notificaciones como leídas?",["Tocá la campanita.","Elegí «Marcar todo como leído»."]],["¿Puedo recibir los mensajes en mi correo?",["Sí: entrá en «Preferencias» y luego en «Preferencias de mensajes».","Activá el aviso por correo electrónico."]],["¿Cómo busco una conversación anterior?",["Abrí los mensajes con el globito.","Usá el buscador de arriba del panel."]],["¿Puedo enviar mensajes a mis compañeros?",["Sí, si están en tu misma aula.","Buscalos en «Participantes» o desde el globito."]],["¿Cómo agrego a alguien como contacto?",["Abrí una conversación con esa persona.","Tocá los tres puntitos y elegí «Agregar a contactos»."]],["¿Cuánto tarda en responder el profesor?",["Depende de cada profesor y de sus horarios.","Si pasaron varios días hábiles, volvé a escribir o usá el foro de consultas."]]]},{"cat":"Notas y calendario","icon":"FaChartBar","qs":[["¿Dónde veo mis calificaciones?",["Dentro del aula, tocá «Calificaciones» en el menú del curso.","Ves la nota de cada actividad calificada."]],["¿Cómo veo las notas de todas mis materias?",["Tocá tu foto o tus iniciales, arriba a la derecha.","Elegí «Calificaciones»: aparece la lista de todos tus cursos."]],["¿Por qué una actividad no tiene nota?",["Puede que el profesor todavía no la corrigió.","Algunas actividades no llevan calificación."]],["¿Dónde veo los comentarios de una nota?",["En «Calificaciones», mirá la columna «Retroalimentación».","O abrí la actividad y bajá hasta los comentarios."]],["¿Cómo veo el calendario?",["Tocá tu foto o tus iniciales, arriba a la derecha, y elegí «Calendario».","Ahí aparecen las fechas de entregas y cierres."]],["¿Qué muestra la «Línea de tiempo»?",["Las actividades que vencen pronto o que están atrasadas.","La encontrás en tu Área personal."]],["¿Cómo filtro la «Línea de tiempo»?",["Usá el menú de días (7, 30, etc.) para ver un período.","También podés ordenar por fecha o por curso."]],["¿Puedo agregar eventos al calendario?",["Sí: en el Calendario tocá «Nuevo evento».","Elegí el tipo «Usuario», poné nombre, fecha y guardá."]],["¿Qué es el seguimiento de finalización?",["Son las casillas o etiquetas que indican si completaste una actividad.","Te ayudan a ver tu avance en el aula."]],["¿Cómo veo mi progreso en el curso?",["Mirá las marcas de «Hecho» en cada actividad.","En «Mis cursos» también aparece el porcentaje de avance."]]]},{"cat":"Celular y problemas","icon":"FaMobileAlt","qs":[["¿Hay una app para el celular?",["Sí, se llama «Moodle» y es gratuita.","Descargala desde Google Play o App Store."]],["¿Cómo configuro la app Moodle?",["Abrí la app y escribí la dirección de la plataforma de la escuela.","Ingresá con tu usuario y tu contraseña de siempre."]],["¿Puedo entregar tareas desde el celular?",["Sí, desde la app o el navegador.","Usá «Agregar entrega» y elegí el archivo o la foto."]],["¿Puedo ver materiales sin internet?",["En la app, tocá el ícono de descarga junto al recurso o la sección.","Después los podés ver sin conexión."]],["La página se ve mal o desordenada",["Recargá la página con F5.","Probá con otro navegador (Chrome o Firefox).","Borrá el caché del navegador."]],["¿Cómo borro el caché del navegador?",["Presioná Ctrl+Shift+Supr.","Elegí «Imágenes y archivos en caché» y borrá.","Cerrá y volvé a abrir el navegador."]],["¿Qué navegador conviene usar?",["Chrome o Firefox, siempre actualizados.","Evitá navegadores muy viejos."]],["Me sale un error al subir un archivo",["Revisá el tamaño y el formato del archivo.","Cambiale el nombre: sin tildes ni símbolos raros.","Probá de nuevo o desde otro dispositivo."]],["La plataforma anda muy lenta",["Revisá tu conexión a internet.","Cerrá otras pestañas o apps abiertas.","Si sigue igual, probá más tarde."]],["¿A quién le pido ayuda técnica?",["Escribí al correo de EaD contando el problema.","Si podés, agregá una captura de pantalla del error."]]]}];
+const EMAIL = "3410educacionadistancia@gmail.com";
+const BOT = `<svg fill="currentColor" viewBox="0 0 640 512" xmlns="http://www.w3.org/2000/svg"><path d="M32,224H64V416H32A31.96166,31.96166,0,0,1,0,384V256A31.96166,31.96166,0,0,1,32,224Zm512-48V448a64.06328,64.06328,0,0,1-64,64H160a64.06328,64.06328,0,0,1-64-64V176a79.974,79.974,0,0,1,80-80H288V32a32,32,0,0,1,64,0V96H464A79.974,79.974,0,0,1,544,176ZM264,256a40,40,0,1,0-40,40A39.997,39.997,0,0,0,264,256Zm-8,128H192v32h64Zm96,0H288v32h64ZM456,256a40,40,0,1,0-40,40A39.997,39.997,0,0,0,456,256Zm-8,128H384v32h64ZM640,256V384a31.96166,31.96166,0,0,1-32,32H576V224h32A31.96166,31.96166,0,0,1,640,256Z"></path></svg>`;
+const USER = `<svg fill="currentColor" viewBox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><path d="M224 256c70.7 0 128-57.3 128-128S294.7 0 224 0 96 57.3 96 128s57.3 128 128 128zm89.6 32h-16.7c-22.2 10.2-46.9 16-72.9 16s-50.6-5.8-72.9-16h-16.7C60.2 288 0 348.2 0 422.4V464c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48v-41.6c0-74.2-60.2-134.4-134.4-134.4z"></path></svg>`;
+const ICONS = ["🔑","🧭","👤","📚","📤","✅","💬","🔔","📊","📱"];
+
+const chat = document.getElementById('chat');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let busy = false;
+
+function el(tag, cls, html){ const e = document.createElement(tag); if(cls) e.className = cls; if(html != null) e.innerHTML = html; return e; }
+function esc(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function scroll(){ chat.scrollTop = chat.scrollHeight; }
+
+function userSay(text){
+  const r = el('div','row user');
+  r.append(el('div','bubble', esc(text)), el('div','uav', USER));
+  chat.append(r); scroll();
+}
+async function botSay(html){
+  const r = el('div','row');
+  const b = el('div','bubble','<span class="typing"><span></span><span></span><span></span></span>');
+  r.append(el('div','avatar', BOT), b);
+  chat.append(r); scroll();
+  await sleep(450);
+  b.innerHTML = html;
+  chat.scrollTop = r.offsetTop - chat.offsetTop - 8;
+}
+function chips(items, wide){
+  const box = el('div', 'chips' + (wide ? ' wide' : ''));
+  items.forEach(it => {
+    const c = el('button','chip', it.html);
+    c.type = 'button';
+    c.addEventListener('click', it.go);
+    box.append(c);
+  });
+  chat.append(box);
+}
+function actions(items){
+  const box = el('div','actions');
+  items.forEach(it => {
+    const c = el('button','chip' + (it.solid ? ' solid' : ''), it.html);
+    c.type = 'button';
+    c.addEventListener('click', it.go);
+    box.append(c);
+  });
+  chat.append(box);
+}
+function guard(fn){ return async (...a) => { if(busy) return; busy = true; try{ await fn(...a); } finally { busy = false; } }; }
+
+const home = guard(async function(silent){
+  if(!silent) userSay('Menú principal');
+  await botSay('<b class="t">¡Hola! Soy el asistente del aula.</b> Elegí un tema y te muestro las preguntas, o escribí tu duda abajo.');
+  chips(DATA.map((c,k) => ({ html:`<span class="ico">${ICONS[k]}</span>${esc(c.cat)}`, go:() => topic(k) })));
+  actions([{ html:'📩 No encuentro mi pregunta', go: contact }]);
+});
+
+const topic = guard(async function(k, quiet){
+  const c = DATA[k];
+  if(!quiet) userSay(c.cat);
+  await botSay(`<b class="t">${esc(c.cat)}.</b> Tocá tu pregunta:`);
+  chips(c.qs.map((q,j) => ({ html:`<span class="n">${j+1}</span>${esc(q[0])}`, go:() => answer(k,j) })));
+  actions([{ html:'⬅ Menú principal', solid:true, go:() => home() }]);
+});
+
+const answer = guard(async function(k, j, typed){
+  const [q, a] = DATA[k].qs[j];
+  if(!typed) userSay(q);
+  await botSay((typed ? `<b class="t">${esc(q)}</b>` : '') + '<ol>' + a.map(t => `<li>${esc(t)}</li>`).join('') + '</ol>');
+  actions([
+    { html:'⬅ Más de ' + esc(DATA[k].cat), solid:true, go:() => topic(k) },
+    { html:'Menú principal', go:() => home() },
+    { html:'📩 Escribir a EaD', go: contact },
+  ]);
+});
+
+const contact = guard(async function(){
+  userSay('Quiero escribir a EaD');
+  await botSay(`<b class="t">¿Necesitás algo más?</b> Escribinos al correo de Educación a Distancia:<br><a href="mailto:${EMAIL}">${EMAIL}</a><br><span style="color:var(--gris);font-size:14px">Contanos tu nombre completo, tu curso y cuál es tu consulta.</span>`);
+  actions([{ html:'⬅ Menú principal', solid:true, go:() => home() }]);
+});
+
+// ---------- búsqueda por texto ----------
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ ]/g,' ');
+const STOP = new Set('a al como con cual cuales de del el en es esta este hay la las lo los me mi mis no o para por puedo que se si su sus te tengo un una y yo donde quiero hago hacer veo ver tu tus le les ya mas muy'.split(' '));
+const SYN = {clave:'contrasena',password:'contrasena',pass:'contrasena',celu:'celular',telefono:'celular',movil:'celular',nota:'calificaciones',notas:'calificaciones',examen:'cuestionario',evaluacion:'cuestionario',trabajo:'tarea',tp:'tarea',practico:'tarea',mail:'correo',email:'correo',profe:'profesor',profesora:'profesor',docente:'profesor',chat:'mensaje',materia:'curso',materias:'cursos',loguear:'ingreso',entrar:'ingreso',ingresar:'ingreso',login:'ingreso',subir:'subo',mandar:'entrego',enviar:'entrego',bajar:'descargo',descargar:'descargo'};
+const stem = w => w.length > 5 ? w.slice(0, w.length - 2) : w;
+const words = s => norm(s).split(/\s+/).filter(w => w.length > 1 && !STOP.has(w)).map(w => SYN[w] || w).map(stem);
+const INDEX = [];
+DATA.forEach((c,k) => c.qs.forEach(([q,a],j) => INDEX.push({ k, j, q: words(q), a: words(a.join(' ') + ' ' + c.cat) })));
+
+function search(text){
+  const w = words(text);
+  if(!w.length) return [];
+  return INDEX.map(it => {
+    let s = 0;
+    w.forEach(x => {
+      if(it.q.some(y => y === x)) s += 3;
+      else if(it.q.some(y => y.startsWith(x) || x.startsWith(y))) s += 2;
+      else if(it.a.includes(x)) s += 1;
+    });
+    return { ...it, s: s / Math.sqrt(it.q.length + 1) };
+  }).filter(r => r.s > 0).sort((a,b) => b.s - a.s);
+}
+
+const typed = guard(async function(text){
+  userSay(text);
+  const r = search(text);
+  if(!r.length || r[0].s < 0.9){
+    await botSay('Mmm, no encontré una respuesta para eso. 🤔 Probá con otras palabras, elegí un tema del menú o escribinos.');
+    actions([{ html:'⬅ Menú principal', solid:true, go:() => home() }, { html:'📩 Escribir a EaD', go: contact }]);
+    return;
+  }
+  const best = r[0];
+  busy = false;
+  await answer(best.k, best.j, true);
+  busy = true;
+  const more = r.slice(1, 4).filter(x => x.s >= best.s * 0.6);
+  if(more.length){
+    await botSay('También te puede servir:');
+    chips(more.map(x => ({ html: esc(DATA[x.k].qs[x.j][0]), go:() => answer(x.k, x.j) })), true);
+  }
+});
+
+document.getElementById('ask').addEventListener('submit', e => {
+  e.preventDefault();
+  const i = document.getElementById('q');
+  const t = i.value.trim();
+  if(!t || busy) return;
+  i.value = '';
+  typed(t);
+});
+document.getElementById('restart').addEventListener('click', () => { if(busy) return; chat.innerHTML = ''; home(true); });
+
+home(true);
+</script>
+</body>
+</html>
